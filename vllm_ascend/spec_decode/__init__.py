@@ -24,7 +24,8 @@ from vllm_ascend.spec_decode.sam_proposer import SAMProposer
 
 def get_spec_decode_method(method, vllm_config, device, runner):
     if method == "ngram":
-        # return NgramProposer(vllm_config, device, runner)
+        return NgramProposer(vllm_config, device, runner)
+    elif method == "sam":
         return SAMProposer(vllm_config, device, runner)
     elif method in ["eagle", "eagle3"]:
         return EagleProposer(vllm_config, device, runner)
