@@ -209,7 +209,6 @@ def rejection_sample(
     )
     return output_token_ids
 
-
 def expand_batch_to_tokens(
     x: torch.Tensor,  # [batch_size]
     cu_num_tokens: torch.Tensor,  # [batch_size]
@@ -237,16 +236,18 @@ def expand_batch_to_tokens(
         expanded_x: [num_tokens] tensor.
     """
     batch_size = x.shape[0]
-    assert cu_num_tokens.shape[0] == batch_size
-    expanded_x = x.new_empty(num_tokens)
-    expand_pytorch(
-        expanded_x,
-        x,
-        cu_num_tokens,
-        replace_from,
-        replace_to,
-        MAX_NUM_TOKENS=MAX_SPEC_LEN,  # To avoid recompilation.
-    )
+    if batch_size == 0:
+        return x.new_empty(num_tokens)
+    
+    zero = torch.tensor([0], device=cu_num_tokens.device, dtype=cu_num_tokens.dtype)
+    cu_num_tokens_with_zero = torch.cat((zero, cu_num_tokens))
+    lengths = torch.diff((cu_num_tokens_with_zero))
+
+    src_vals = x
+    if replace_from != replace_to:
+        src_vals = torch.where(x == replace_from, replace_to, x)
+    
+    expanded_x = torch.repeat_interleave(src_vals, repeats=lengths, dim=0)
     return expanded_x
 
 
@@ -551,46 +552,7 @@ def sample_recovered_tokens_pytorch(
 
     output_token_ids[:num_tokens] = recovered_ids
 
-def expand_batch_to_tokens(
-    x: torch.Tensor,  # [batch_size]
-    cu_num_tokens: torch.Tensor,  # [batch_size]
-    num_tokens: int,
-    replace_from: int = 0,
-    replace_to: int = 0,
-) -> torch.Tensor:
-    """Expand [batch_size] tensor to [num_tokens] tensor based on the number of
-    tokens per batch in cu_num_tokens.
 
-    For example, if x = [a, b, c] and cu_num_tokens = [2, 5, 6], then
-    num_tokens = 6, and expanded_x = [a, a, b, b, b, c].
-
-    Args:
-        x: [batch_size] tensor to expand.
-        cu_num_tokens: [batch_size] tensor containing the cumulative number of
-            tokens per batch. Each element represents the total number of
-            tokens up to and including that batch.
-        num_tokens: Total number of tokens.
-        replace_from: int = 0
-            Value to be replaced if it is found in x.
-        replace_to: int = 0
-            Value to replace with when replace_from is found.
-    Returns:
-        expanded_x: [num_tokens] tensor.
-    """
-    batch_size = x.shape[0]
-    if batch_size == 0:
-        return x.new_empty(num_tokens)
-    
-    zero = torch.tensor([0], device=cu_num_tokens.device, dtype=cu_num_tokens.dtype)
-    cu_num_tokens_with_zero = torch.cat((zero, cu_num_tokens))
-    lengths = torch.diff((cu_num_tokens_with_zero))
-
-    src_vals = x
-    if replace_from != replace_to:
-        src_vals = torch.where(x == replace_from, replace_to, x)
-    
-    expanded_x = torch.repeat_interleave(src_vals, repeats=lengths, dim=0)
-    return expanded_x
 
 
 
