@@ -128,7 +128,11 @@ class SAMProposer(Proposer):
         self.name = SpecDcodeType.SAM
         self.device = device
         self.runner = runner
+<<<<<<< HEAD
         self.speculative_auto_seqlen_thre = eval(os.environ.get('VLLM_SPECULATIVE_SEQ_LENGTH_THRE', "-1"))
+=======
+        self.seq_len_thre = int(os.environ.get('SAM_SEQUENCE_LENGTH_THRE'))
+>>>>>>> b2758a036c3c00c6b9d09ea12f4c7551600e39f6
     
     def propose(self,
                 request_id: int,
@@ -170,7 +174,11 @@ class SAMProposer(Proposer):
             
             # Add sampled_token_ids to token_ids_cpu.
             end_idx = self.runner.input_batch.num_tokens_no_spec[i]
+<<<<<<< HEAD
             if self.speculative_auto_seqlen_thre > 0 and end_idx > self.speculative_auto_seqlen_thre:
+=======
+            if end_idx > self.seq_len_thre:
+>>>>>>> b2758a036c3c00c6b9d09ea12f4c7551600e39f6
                 draft_token_ids.append([])
                 continue
             start_idx = end_idx - num_sampled_ids
